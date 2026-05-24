@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RoboMunch — Art Studio</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:       #1a1008;
+    --surface:  #261a0e;
+    --surface2: #332210;
+    --border:   #4a3018;
+    --accent:   #c87941;
+    --accent2:  #e8a060;
+    --text:     #f0dfc0;
+    --muted:    #9e8060;
+    --user-bg:  #2e1e0e;
+    --bot-bg:   #1e2e1e;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 0 0 2rem;
+  }
+
+  /* ── Header ── */
+  header {
+    width: 100%;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 1rem 2rem;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+  }
+  .logo { display: flex; align-items: center; gap: 0.5rem; }
+  .logo-robo {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.8rem;
+    font-weight: 900;
+    letter-spacing: -1px;
+    color: var(--text);
+  }
+  .logo-munch {
+    font-family: 'Playfair Display', serif;
+    font-size: 1rem;
+    font-weight: 700;
+    letter-spacing: 4px;
+    color: var(--accent);
+    text-transform: uppercase;
+    margin-top: 4px;
+  }
+  /* SVG avatar — no external image needed */
+  .avatar {
+    width: 48px; height: 48px;
+    border-radius: 50%;
+    border: 2px solid var(--accent);
+    background: linear-gradient(135deg, #4a2e14, #8b5a2b);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.6rem;
+    margin-left: auto;
+    overflow: hidden;
+  }
+
+  /* ── Main layout ── */
+  main {
+    width: 100%;
+    max-width: 520px;
+    padding: 0 1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+  }
+
+  /* ── Section titles ── */
+  .section-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.1rem;
+    color: var(--accent2);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    text-align: center;
+    margin-bottom: 0.75rem;
+  }
+
+  /* ── Panels ── */
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 1.25rem;
+  }
+
+  /* Image output box */
+  #image-output {
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    background: var(--surface2);
+    border-radius: 10px;
+    border: 1px dashed var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    margin-bottom: 0.75rem;
+    position: relative;
+  }
+  #image-output img {
+    width: 100%; height: 100%;
+    object-fit: cover;
+    border-radius: 10px;
+  }
+  .placeholder-text {
+    color: var(--muted);
+    font-size: 0.85rem;
+    text-align: center;
+    padding: 1rem;
+  }
+  .spinner {
+    display: none;
+    position: absolute;
+    inset: 0;
+    background: rgba(26,16,8,0.85);
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 0.75rem;
+    font-size: 0.85rem;
+    color: var(--accent2);
+    border-radius: 10px;
+  }
+  .spinner.active { display: flex; }
+  .spin-ring {
+    width: 40px; height: 40px;
+    border: 3px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.9s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Prompt input row */
+  .prompt-row {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+  }
+  .prompt-row input {
+    flex: 1;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.6rem 0.9rem;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.9rem;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .prompt-row input:focus { border-color: var(--accent); }
+  .prompt-row input::placeholder { color: var(--muted); }
+
+  /* ── Icon buttons ── */
+  .btn-icon {
+    border: none;
+    border-radius: 50%;
+    width: 40px; height: 40px;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: background 0.2s, transform 0.1s;
+    flex-shrink: 0;
+  }
+  .btn-icon:active { transform: scale(0.94); }
+
+  .btn-paint {
+    background: var(--accent);
+  }
+  .btn-paint:hover { background: var(--accent2); }
+
+  .btn-send {
+    background: var(--accent);
+  }
+  .btn-send:hover { background: var(--accent2); }
+
+  .btn-voice {
+    background: var(--surface2);
+    border: 1px solid var(--border) !important;
+    border: none;
+  }
+  .btn-voice:hover { background: var(--border); }
+  .btn-voice.recording {
+    background: #5a1a1a;
+    border-color: #c04040 !important;
+    animation: pulse 0.8s infinite;
+  }
+  @keyframes pulse {
+    0%,100% { box-shadow: 0 0 0 0 rgba(192,64,64,0.4); }
+    50%      { box-shadow: 0 0 0 6px rgba(192,64,64,0); }
+  }
+
+  /* ── Chat Studio ── */
+  #chat-output {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 0.75rem;
+    min-height: 180px;
+    max-height: 300px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    margin-bottom: 0.75rem;
+  }
+  .msg {
+    border-radius: 8px;
+    padding: 0.55rem 0.8rem;
+    font-size: 0.88rem;
+    line-height: 1.5;
+    max-width: 90%;
+    word-break: break-word;
+    animation: fadeIn 0.25s ease;
+  }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; } }
+  .msg-you   { background: var(--user-bg); border: 1px solid #4a3018; align-self: flex-end; }
+  .msg-munch { background: var(--bot-bg);  border: 1px solid #1a3a1a; align-self: flex-start; }
+  .msg-label { font-size: 0.7rem; font-weight: 500; letter-spacing: 1px; margin-bottom: 2px; }
+  .msg-you   .msg-label { color: var(--accent);  text-align: right; }
+  .msg-munch .msg-label { color: #6aaa6a; }
+
+  /* Chat input row */
+  .chat-row {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+  }
+  .chat-row input {
+    flex: 1;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.6rem 0.9rem;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.9rem;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .chat-row input:focus { border-color: var(--accent); }
+  .chat-row input::placeholder { color: var(--muted); }
+
+  /* ── Status bar ── */
+  #status {
+    font-size: 0.78rem;
+    color: var(--muted);
+    text-align: center;
+    min-height: 1.2em;
+  }
+  #status.error { color: #c06060; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div>
+      <div class="logo-robo">ROBO</div>
+      <div class="logo-munch">Munch</div>
+    </div>
+  </div>
+  <div class="avatar">
+    <img src="/static/robomunch.png" alt="RoboMunch" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">
+  </div>
+</header>
+ 
+
+<main>
+
+  <!-- ── Art Studio ── -->
+  <div class="panel">
+    <div class="section-title">Art Studio</div>
+
+    <div id="image-output">
+      <div class="placeholder-text">Your masterpiece will appear here…</div>
+      <div class="spinner" id="img-spinner">
+        <div class="spin-ring"></div>
+        <span>Painting… (may take ~30s on CPU)</span>
+      </div>
+    </div>
+
+    <div class="prompt-row">
+      <input id="prompt-input" type="text" placeholder="Type your prompt here…" />
+      <button class="btn-icon btn-paint" id="btn-paint" title="Paint!">
+        <img src="/static/paint.png" alt="Paint" width="24" height="24" style="object-fit:contain;">
+      </button>
+    </div>
+  </div>
+
+  <!-- ── Chat Studio ── -->
+  <div class="panel">
+    <div class="section-title">Chat Studio</div>
+
+    <div id="chat-output"></div>
+
+    <div class="chat-row">
+      <button class="btn-icon btn-voice" id="btn-voice" title="Voice input">
+        <img src="/static/mic.png" alt="Voice Input" width="22" height="22" style="object-fit:contain;">
+      </button>
+      <input id="chat-input" type="text" placeholder="Type your message here…" />
+      <button class="btn-icon btn-send" id="btn-send" title="Send">
+        <img src="/static/send.png" alt="Send" width="22" height="22" style="object-fit:contain;">
+      </button>
+    </div>
+  </div>
+
+  <div id="status"></div>
+</main>
+
+<script>
+const chatHistory = [];
+
+function setStatus(msg, isError = false) {
+  const el = document.getElementById("status");
+  el.textContent = msg;
+  el.className = isError ? "error" : "";
+}
+
+function appendMsg(role, text) {
+  const box = document.getElementById("chat-output");
+  const wrap = document.createElement("div");
+  wrap.className = `msg msg-${role}`;
+  const label = document.createElement("div");
+  label.className = "msg-label";
+  label.textContent = role === "you" ? "YOU" : "MUNCH";
+  const body = document.createElement("div");
+  body.textContent = text;
+  wrap.appendChild(label);
+  wrap.appendChild(body);
+  box.appendChild(wrap);
+  box.scrollTop = box.scrollHeight;
+}
+
+// ── Image generation ──────────────────────────────────────────────────────────
+document.getElementById("btn-paint").addEventListener("click", async () => {
+  const prompt = document.getElementById("prompt-input").value.trim();
+  if (!prompt) { setStatus("Enter a prompt first!", true); return; }
+
+  const box     = document.getElementById("image-output");
+  const spinner = document.getElementById("img-spinner");
+  spinner.classList.add("active");
+  setStatus("Painting your vision… please wait");
+
+  try {
+    const res  = await fetch("/generate", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ prompt })
+    });
+    const data = await res.json();
+    if (data.error) throw new Error(data.error);
+
+    // Clear placeholder, show image
+    box.innerHTML = "";
+    const img = document.createElement("img");
+    img.src = data.image;
+    img.alt = prompt;
+    box.appendChild(img);
+    // Re-add hidden spinner
+    const sp = document.createElement("div");
+    sp.className = "spinner";
+    sp.id = "img-spinner";
+    sp.innerHTML = '<div class="spin-ring"></div><span>Painting…</span>';
+    box.appendChild(sp);
+    setStatus("✨ Painting complete!");
+  } catch (e) {
+    setStatus("Image error: " + e.message, true);
+    spinner.classList.remove("active");
+  }
+});
+
+// ── Chat ──────────────────────────────────────────────────────────────────────
+async function sendMessage() {
+  const input = document.getElementById("chat-input");
+  const text  = input.value.trim();
+  if (!text) return;
+  input.value = "";
+
+  appendMsg("you", text);
+  chatHistory.push({ role: "user", content: text });
+  setStatus("Munch is thinking…");
+
+  try {
+    const res  = await fetch("/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ message: text, history: chatHistory.slice(0, -1) })
+    });
+    const data = await res.json();
+    if (data.error) throw new Error(data.error);
+
+    appendMsg("munch", data.reply);
+    chatHistory.push({ role: "assistant", content: data.reply });
+    setStatus("");
+  } catch (e) {
+    setStatus("Chat error: " + e.message, true);
+  }
+}
+
+document.getElementById("btn-send").addEventListener("click", sendMessage);
+document.getElementById("chat-input").addEventListener("keydown", e => {
+  if (e.key === "Enter") sendMessage();
+});
+
+// ── Voice input (Web Speech API) ──────────────────────────────────────────────
+const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+let recognition = null;
+let isRecording = false;
+
+function voiceErrorMessage(error) {
+  const messages = {
+    "not-allowed": "Microphone permission is blocked. Allow microphone access for localhost, then try again.",
+    "service-not-allowed": "Browser speech recognition is blocked or unavailable. Try Chrome, allow microphone access, and make sure you are online.",
+    "audio-capture": "No microphone was found. Check your input device and browser permissions.",
+    "network": "Speech recognition needs an internet connection in this browser.",
+    "no-speech": "I did not hear anything. Try speaking closer to the microphone.",
+    "aborted": "Voice input was stopped."
+  };
+  return messages[error] || `Voice error: ${error}`;
+}
+
+async function requestMicrophoneAccess() {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return true;
+  const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+  stream.getTracks().forEach(track => track.stop());
+  return true;
+}
+
+if (SpeechRecognition) {
+  recognition = new SpeechRecognition();
+  recognition.lang = "en-US";
+  recognition.continuous = false;
+  recognition.interimResults = false;
+
+  recognition.onresult = (event) => {
+    const transcript = event.results[0][0].transcript;
+    document.getElementById("chat-input").value = transcript;
+    setStatus("Voice captured! Press ➤ to send.");
+  };
+  recognition.onerror = (e) => { setStatus(voiceErrorMessage(e.error), true); };
+  recognition.onend   = () => {
+    isRecording = false;
+    document.getElementById("btn-voice").classList.remove("recording");
+  };
+} else {
+  document.getElementById("btn-voice").title = "Voice not supported (use Chrome/Edge)";
+}
+
+document.getElementById("btn-voice").addEventListener("click", async () => {
+  if (!recognition) { setStatus("Use Chrome/Edge/Safari for voice input.", true); return; }
+  if (isRecording) {
+    recognition.stop();
+  } else {
+    try {
+      await requestMicrophoneAccess();
+      recognition.start();
+      isRecording = true;
+      document.getElementById("btn-voice").classList.add("recording");
+      setStatus("Listening… speak now");
+    } catch (e) {
+      setStatus("Microphone permission is blocked. Allow it in your browser settings, then try again.", true);
+    }
+  }
+});
+</script>
+</body>
+</html>

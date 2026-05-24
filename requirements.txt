@@ -1,0 +1,7 @@
+flask>=3.0
+flask-cors>=4.0
+transformers>=4.40
+accelerate>=0.29
+diffusers>=0.27
+torch>=2.2
+Pillow>=10.0
